@@ -5,6 +5,7 @@ declare(strict_types=1);
 // Hanya menerima request POST.
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
+require_once __DIR__ . '/session.php';
 
 function response(int $status, array $data): never {
     http_response_code($status);
