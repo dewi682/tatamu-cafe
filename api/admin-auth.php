@@ -17,26 +17,6 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     response(405, ['success' => false, 'message' => 'Method tidak diizinkan.']);
 }
 
-// Konfigurasi cookie session.
-$isHttps = (
-    !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'
-) || (
-    ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https'
-);
-
-session_name('tatamu_admin_session');
-
-session_set_cookie_params([
-    'lifetime' => 0,
-    'path' => '/',
-    'domain' => '',
-    'secure' => $isHttps,
-    'httponly' => true,
-    'samesite' => 'Lax'
-]);
-
-session_start();
-
 // Ambil konfigurasi server.
 $supabaseUrl = rtrim(getenv('SUPABASE_URL') ?: '', '/');
 $serviceKey = getenv('SUPABASE_SERVICE_ROLE_KEY') ?: '';
