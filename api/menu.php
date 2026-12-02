@@ -1,10 +1,10 @@
 
 <?php
 
-header('Content-Type: application/json');
+header('Content-Type: application/json; charset=utf-8');
 
 $supabaseUrl = getenv('SUPABASE_URL');
-$supabaseKey = getenv('SUPABASE_ANON_KEY');
+$supabaseKey = getenv('SUPABASE_SERVICE_ROLE_KEY');
 
 if (!$supabaseUrl || !$supabaseKey) {
     http_response_code(500);
@@ -43,5 +43,6 @@ if ($response === false) {
 }
 
 curl_close($curl);
+
 http_response_code($status);
 echo $response;
