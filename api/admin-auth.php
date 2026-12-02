@@ -2,6 +2,39 @@
 <?php
 declare(strict_types=1);
 
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+error_reporting(E_ALL);
+
+register_shutdown_function(function (): void {
+    $error = error_get_last();
+
+    if ($error !== null && in_array($error['type'], [
+        E_ERROR,
+        E_PARSE,
+        E_CORE_ERROR,
+        E_COMPILE_ERROR
+    ], true)) {
+        error_log(
+            'ADMIN_AUTH_FATAL: ' .
+            $error['message'] .
+            ' | File: ' . $error['file'] .
+            ' | Line: ' . $error['line']
+        );
+
+        if (!headers_sent()) {
+            http_response_code(500);
+            header('Content-Type: application/json; charset=utf-8');
+
+            echo json_encode([
+                'success' => false,
+                'message' => 'PHP Fatal Error',
+                'debug' => $error['message']
+            ]);
+        }
+    }
+});
+
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
@@ -102,12 +135,6 @@ function supabaseRequest(
     ];
 }
 
-/*
-|--------------------------------------------------------------------------
-| SETUP ADMIN PERTAMA
-|--------------------------------------------------------------------------
-*/
-
 if ($action === 'setup') {
     if (!$setupSecret) {
         response(403, [
@@ -179,19 +206,7 @@ if ($action === 'setup') {
     ]);
 }
 
-/*
-|--------------------------------------------------------------------------
-| SESSION ADMIN
-|--------------------------------------------------------------------------
-*/
-
 require_once __DIR__ . '/session.php';
-
-/*
-|--------------------------------------------------------------------------
-| LOGIN
-|--------------------------------------------------------------------------
-*/
 
 if ($action === 'login') {
     $username = trim((string)($input['username'] ?? ''));
@@ -237,12 +252,6 @@ if ($action === 'login') {
         'username' => $account['username']
     ]);
 }
-
-/*
-|--------------------------------------------------------------------------
-| GANTI PASSWORD ADMIN
-|--------------------------------------------------------------------------
-*/
 
 if ($action === 'change_password') {
     if (empty($_SESSION['admin_id'])) {
@@ -314,12 +323,6 @@ if ($action === 'change_password') {
     ]);
 }
 
-/*
-|--------------------------------------------------------------------------
-| CHECK SESSION
-|--------------------------------------------------------------------------
-*/
-
 if ($action === 'check') {
     if (empty($_SESSION['admin_id'])) {
         response(401, [
@@ -335,12 +338,6 @@ if ($action === 'check') {
     ]);
 }
 
-/*
-|--------------------------------------------------------------------------
-| LOGOUT
-|--------------------------------------------------------------------------
-*/
-
 if ($action === 'logout') {
     $_SESSION = [];
     session_destroy();
@@ -355,4 +352,3 @@ response(400, [
     'success' => false,
     'message' => 'Aksi tidak dikenal.'
 ]);
-```
