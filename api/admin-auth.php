@@ -2,10 +2,8 @@
 <?php
 declare(strict_types=1);
 
-// Hanya menerima request POST.
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
-require_once __DIR__ . '/session.php';
 
 function response(int $status, array $data): never {
     http_response_code($status);
@@ -13,11 +11,7 @@ function response(int $status, array $data): never {
     exit;
 }
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    response(405, ['success' => false, 'message' => 'Method tidak diizinkan.']);
-}
-
-// Ambil konfigurasi server.
+// Periksa konfigurasi sebelum memulai session.
 $supabaseUrl = rtrim(getenv('SUPABASE_URL') ?: '', '/');
 $serviceKey = getenv('SUPABASE_SERVICE_ROLE_KEY') ?: '';
 $setupSecret = getenv('ADMIN_SETUP_SECRET') ?: '';
@@ -29,22 +23,33 @@ if (!$supabaseUrl || !$serviceKey) {
     ]);
 }
 
-// Baca data request.
+// Mulai session setelah konfigurasi tersedia.
+require_once __DIR__ . '/session.php';
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    response(405, [
+        'success' => false,
+        'message' => 'Method tidak diizinkan.'
+    ]);
+}
+
 $input = json_decode(file_get_contents('php://input'), true);
 
 if (!is_array($input)) {
-    response(400, ['success' => false, 'message' => 'Data tidak valid.']);
+    response(400, [
+        'success' => false,
+        'message' => 'Data tidak valid.'
+    ]);
 }
 
 $action = $input['action'] ?? '';
 
-/**
- * Mengirim request ke Supabase REST API.
- */
-function supabaseRequest(string $method, string $endpoint, ?array $body = null): array {
+function supabaseRequest(
+    string $method,
+    string $endpoint,
+    ?array $body = null
+): array {
     global $supabaseUrl, $serviceKey;
-
-    $url = $supabaseUrl . '/rest/v1/' . $endpoint;
 
     $headers = [
         'apikey: ' . $serviceKey,
@@ -71,10 +76,18 @@ function supabaseRequest(string $method, string $endpoint, ?array $body = null):
     }
 
     $context = stream_context_create($options);
-    $result = @file_get_contents($url, false, $context);
+    $result = @file_get_contents(
+        $supabaseUrl . '/rest/v1/' . $endpoint,
+        false,
+        $context
+    );
 
     if ($result === false) {
-        return ['ok' => false, 'status' => 0, 'data' => null];
+        return [
+            'ok' => false,
+            'status' => 0,
+            'data' => null
+        ];
     }
 
     $status = 0;
@@ -105,8 +118,7 @@ if ($action === 'login') {
     }
 
     $endpoint = 'admin_accounts?select=id,username,password_hash&username=eq.'
-        . rawurlencode($username)
-        . '&limit=1';
+        . rawurlencode($username) . '&limit=1';
 
     $result = supabaseRequest('GET', $endpoint);
 
@@ -119,14 +131,16 @@ if ($action === 'login') {
 
     $account = $result['data'][0] ?? null;
 
-    if (!$account || !password_verify($password, $account['password_hash'])) {
+    if (
+        !$account ||
+        !password_verify($password, $account['password_hash'])
+    ) {
         response(401, [
             'success' => false,
             'message' => 'Username atau password salah.'
         ]);
     }
 
-    // Ganti ID session setelah login berhasil.
     session_regenerate_id(true);
 
     $_SESSION['admin_id'] = $account['id'];
@@ -215,7 +229,6 @@ if ($action === 'setup') {
         ]);
     }
 
-    // Pastikan akun pertama belum pernah dibuat.
     $existing = supabaseRequest(
         'GET',
         'admin_accounts?select=id&limit=1'
