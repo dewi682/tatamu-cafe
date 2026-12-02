@@ -129,11 +129,10 @@ document.getElementById("contactForm").addEventListener("submit", async event =>
   const status = document.getElementById("formStatus");
 
   const payload = {
-    name: form.name.value.trim(),
-    email: form.email.value.trim(),
-    message: form.message.value.trim()
-  };
-
+  name: form.elements.namedItem("name").value.trim(),
+  email: form.elements.namedItem("email").value.trim(),
+  message: form.elements.namedItem("message").value.trim()
+};
   status.textContent = "Mengirim pesan...";
 
   try {
