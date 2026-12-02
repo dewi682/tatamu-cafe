@@ -1,3 +1,4 @@
+```php
 <?php
 declare(strict_types=1);
 
@@ -53,7 +54,7 @@ function supabaseRequest(
         'Accept: application/json'
     ];
 
-    if ($method === 'POST') {
+    if (in_array($method, ['POST', 'PATCH'], true)) {
         $headers[] = 'Prefer: return=minimal';
     }
 
@@ -105,7 +106,6 @@ function supabaseRequest(
 |--------------------------------------------------------------------------
 | SETUP ADMIN PERTAMA
 |--------------------------------------------------------------------------
-| Proses ini tidak membutuhkan session.
 */
 
 if ($action === 'setup') {
@@ -187,6 +187,12 @@ if ($action === 'setup') {
 
 require_once __DIR__ . '/session.php';
 
+/*
+|--------------------------------------------------------------------------
+| LOGIN
+|--------------------------------------------------------------------------
+*/
+
 if ($action === 'login') {
     $username = trim((string)($input['username'] ?? ''));
     $password = (string)($input['password'] ?? '');
@@ -232,6 +238,88 @@ if ($action === 'login') {
     ]);
 }
 
+/*
+|--------------------------------------------------------------------------
+| GANTI PASSWORD ADMIN
+|--------------------------------------------------------------------------
+*/
+
+if ($action === 'change_password') {
+    if (empty($_SESSION['admin_id'])) {
+        response(401, [
+            'success' => false,
+            'message' => 'Silakan login terlebih dahulu.'
+        ]);
+    }
+
+    $oldPassword = (string)($input['old_password'] ?? '');
+    $newPassword = (string)($input['new_password'] ?? '');
+
+    if ($oldPassword === '' || $newPassword === '') {
+        response(400, [
+            'success' => false,
+            'message' => 'Semua kolom password wajib diisi.'
+        ]);
+    }
+
+    if (strlen($newPassword) < 8) {
+        response(400, [
+            'success' => false,
+            'message' => 'Password baru minimal 8 karakter.'
+        ]);
+    }
+
+    $adminId = (string)$_SESSION['admin_id'];
+
+    $result = supabaseRequest(
+        'GET',
+        'admin_accounts?select=id,password_hash&id=eq.'
+        . rawurlencode($adminId) . '&limit=1'
+    );
+
+    if (!$result['ok'] || !is_array($result['data'])) {
+        response(500, [
+            'success' => false,
+            'message' => 'Gagal memeriksa akun admin.'
+        ]);
+    }
+
+    $account = $result['data'][0] ?? null;
+
+    if (!$account || !password_verify($oldPassword, $account['password_hash'])) {
+        response(401, [
+            'success' => false,
+            'message' => 'Password lama tidak sesuai.'
+        ]);
+    }
+
+    $updated = supabaseRequest(
+        'PATCH',
+        'admin_accounts?id=eq.' . rawurlencode($adminId),
+        [
+            'password_hash' => password_hash($newPassword, PASSWORD_DEFAULT)
+        ]
+    );
+
+    if (!$updated['ok']) {
+        response(500, [
+            'success' => false,
+            'message' => 'Gagal memperbarui password.'
+        ]);
+    }
+
+    response(200, [
+        'success' => true,
+        'message' => 'Password berhasil diperbarui.'
+    ]);
+}
+
+/*
+|--------------------------------------------------------------------------
+| CHECK SESSION
+|--------------------------------------------------------------------------
+*/
+
 if ($action === 'check') {
     if (empty($_SESSION['admin_id'])) {
         response(401, [
@@ -247,6 +335,12 @@ if ($action === 'check') {
     ]);
 }
 
+/*
+|--------------------------------------------------------------------------
+| LOGOUT
+|--------------------------------------------------------------------------
+*/
+
 if ($action === 'logout') {
     $_SESSION = [];
     session_destroy();
@@ -261,3 +355,4 @@ response(400, [
     'success' => false,
     'message' => 'Aksi tidak dikenal.'
 ]);
+```
