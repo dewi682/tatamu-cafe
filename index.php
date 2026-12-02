@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="id">
 <head>
@@ -16,7 +17,12 @@
     <a class="brand" href="#home" aria-label="Tatamu home">tatamu<span>.</span><small>CAFE & GELATO</small></a>
     <button class="menu-toggle" id="menuToggle" aria-label="Buka navigasi" aria-expanded="false">☰</button>
     <nav class="nav" id="nav">
-      <a href="#home">Home</a><a href="#about">About</a><a href="#menu">Our Menu</a><a href="#gallery">Gallery</a><a href="#contact">Contact</a>
+      <a href="#home">Home</a>
+      <a href="#about">About</a>
+      <a href="#menu">Our Menu</a>
+      <a href="#gallery">Gallery</a>
+      <a href="#blog">Blog</a>
+      <a href="#contact">Contact</a>
     </nav>
     <a class="header-cta" href="#menu">Discover Menu <span>↗</span></a>
   </header>
@@ -98,12 +104,28 @@
         <img src="https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=700&q=85" alt="Coffee">
         <img src="https://images.unsplash.com/photo-1560008581-09826d1de69e?auto=format&fit=crop&w=700&q=85" alt="Dessert">
         <img src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=700&q=85" alt="Coffee on table">
-        <img src="https://images.unsplash.com/photo-1560008581-09826d1de69e?auto=format&fit=crop&w=700&q=85" alt="Sweet treat">      </div>
+        <img src="https://images.unsplash.com/photo-1560008581-09826d1de69e?auto=format&fit=crop&w=700&q=85" alt="Sweet treat">
+      </div>
       <p class="image-note">Foto pada versi awal ini merupakan foto ilustrasi. Ganti dengan foto asli Tatamu sebelum website dipublikasikan.</p>
     </section>
 
+    <!-- BLOG -->
+    <section class="blog-section section" id="blog">
+      <div class="section-kicker">04 — STORIES & UPDATES</div>
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">FROM TATAMU</p>
+          <h2>Our <em>journal.</em></h2>
+        </div>
+        <p>Cerita, informasi, dan kabar terbaru<br>dari Tatamu Cafe & Gelato.</p>
+      </div>
+      <div class="blog-grid" id="blogGrid">
+        <p class="blog-status">Memuat artikel...</p>
+      </div>
+    </section>
+
     <section class="contact-section section" id="contact">
-      <div class="section-kicker">04 — COME SAY HELLO</div>
+      <div class="section-kicker">05 — COME SAY HELLO</div>
       <div class="contact-grid">
         <div><p class="eyebrow">WE'D LOVE TO SEE YOU</p><h2>Meet you at<br><em>Tatamu.</em></h2><p class="contact-lead">Mampir, nikmati menu favoritmu, dan ciptakan momen menyenangkan bersama kami.</p>
           <div class="contact-details">
@@ -131,9 +153,98 @@
   <footer class="footer">
     <a class="brand footer-brand" href="#home">tatamu<span>.</span><small>CAFE & GELATO</small></a>
     <p>A little taste of happiness.</p>
-    <div><a href="#home">Home</a><a href="#about">About</a><a href="#menu">Our Menu</a><a href="#gallery">Gallery</a><a href="#contact">Contact</a></div>
+    <div>
+      <a href="#home">Home</a>
+      <a href="#about">About</a>
+      <a href="#menu">Our Menu</a>
+      <a href="#gallery">Gallery</a>
+      <a href="#blog">Blog</a>
+      <a href="#contact">Contact</a>
+    </div>
     <small>© <span id="year"></span> Tatamu Cafe & Gelato. Made with care.</small>
   </footer>
+
   <script src="script.js"></script>
+  <script>
+  async function loadBlogPosts() {
+    const blogGrid = document.getElementById('blogGrid');
+
+    try {
+      const response = await fetch('/api/blog.php');
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Gagal memuat artikel.');
+      }
+
+      const posts = result.data || [];
+
+      if (posts.length === 0) {
+        blogGrid.innerHTML = '<p class="blog-status">Belum ada artikel yang dipublikasikan.</p>';
+        return;
+      }
+
+      blogGrid.innerHTML = '';
+
+      posts.forEach(post => {
+        const card = document.createElement('article');
+        card.className = 'blog-card';
+
+        if (post.image_url) {
+          const image = document.createElement('img');
+          image.className = 'blog-image';
+          image.src = post.image_url;
+          image.alt = post.title || 'Foto artikel';
+          image.loading = 'lazy';
+          card.appendChild(image);
+        }
+
+        const info = document.createElement('div');
+        info.className = 'blog-card-info';
+
+        const date = document.createElement('span');
+        date.className = 'blog-date';
+        date.textContent = post.created_at
+          ? new Date(post.created_at).toLocaleDateString('id-ID', {
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric'
+            })
+          : '';
+
+        const title = document.createElement('h3');
+        title.textContent = post.title || 'Tanpa judul';
+
+        const content = document.createElement('p');
+        content.className = 'blog-excerpt';
+        const fullContent = post.content || '';
+        content.textContent = fullContent.length > 160
+          ? fullContent.substring(0, 160) + '...'
+          : fullContent;
+
+        const details = document.createElement('details');
+        details.className = 'blog-details';
+
+        const summary = document.createElement('summary');
+        summary.textContent = 'Read More →';
+
+        const fullText = document.createElement('p');
+        fullText.className = 'blog-full-content';
+        fullText.textContent = fullContent;
+
+        details.append(summary, fullText);
+        info.append(date, title, content, details);
+        card.appendChild(info);
+        blogGrid.appendChild(card);
+      });
+
+    } catch (error) {
+      blogGrid.innerHTML = '<p class="blog-status">Artikel belum dapat dimuat. Silakan coba lagi nanti.</p>';
+      console.error('Blog error:', error);
+    }
+  }
+
+  loadBlogPosts();
+  </script>
 </body>
 </html>
