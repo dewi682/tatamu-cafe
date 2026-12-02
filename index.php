@@ -135,8 +135,6 @@
     <div><a href="#home">Home</a><a href="#about">About</a><a href="#menu">Our Menu</a><a href="#gallery">Gallery</a><a href="#contact">Contact</a></div>
     <small>© <span id="year"></span> Tatamu Cafe & Gelato. Made with care.</small>
   </footer>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="config.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
