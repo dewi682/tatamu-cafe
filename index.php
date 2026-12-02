@@ -98,8 +98,7 @@
         <img src="https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=700&q=85" alt="Coffee">
         <img src="https://images.unsplash.com/photo-1560008581-09826d1de69e?auto=format&fit=crop&w=700&q=85" alt="Dessert">
         <img src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=700&q=85" alt="Coffee on table">
-        <img src="https://images.unsplash.com/photo-1551024506-0 ఎలా?auto=format&fit=crop&w=700&q=85" alt="Sweet treat">
-      </div>
+        <img src="https://images.unsplash.com/photo-1560008581-09826d1de69e?auto=format&fit=crop&w=700&q=85" alt="Sweet treat">      </div>
       <p class="image-note">Foto pada versi awal ini merupakan foto ilustrasi. Ganti dengan foto asli Tatamu sebelum website dipublikasikan.</p>
     </section>
 
