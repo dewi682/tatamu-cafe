@@ -1,14 +1,8 @@
-
 <?php
-declare(strict_types=1);
 
-/**
- * Penyimpanan PHP Session menggunakan Supabase PostgreSQL.
- * Membutuhkan SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY
- * pada environment server.
- */
-
-final class SupabaseSessionHandler implements SessionHandlerInterface
+class SupabaseSessionHandler implements
+    SessionHandlerInterface,
+    SessionUpdateTimestampHandlerInterface
 {
     private string $url;
     private string $key;
@@ -22,41 +16,38 @@ final class SupabaseSessionHandler implements SessionHandlerInterface
     private function request(
         string $method,
         string $endpoint,
-        ?array $body = null,
-        array $extraHeaders = []
+        ?array $data = null,
+        string $prefer = ''
     ): array {
-        $headers = array_merge([
+        $headers = [
             'apikey: ' . $this->key,
             'Authorization: Bearer ' . $this->key,
             'Content-Type: application/json',
-            'Accept: application/json'
-        ], $extraHeaders);
+        ];
+
+        if ($prefer !== '') {
+            $headers[] = 'Prefer: ' . $prefer;
+        }
 
         $options = [
             'http' => [
                 'method' => $method,
                 'header' => implode("\r\n", $headers),
                 'ignore_errors' => true,
-                'timeout' => 10
-            ]
+                'timeout' => 15,
+            ],
         ];
 
-        if ($body !== null) {
-            $options['http']['content'] = json_encode($body);
+        if ($data !== null) {
+            $options['http']['content'] = json_encode($data);
         }
 
         $context = stream_context_create($options);
-
-        $result = @file_get_contents(
+        $body = file_get_contents(
             $this->url . '/rest/v1/' . $endpoint,
             false,
             $context
         );
-
-        if ($result === false) {
-            error_log('Supabase session request failed.');
-            return ['status' => 0, 'data' => null];
-        }
 
         $status = 0;
 
@@ -68,7 +59,7 @@ final class SupabaseSessionHandler implements SessionHandlerInterface
 
         return [
             'status' => $status,
-            'data' => json_decode($result, true)
+            'body' => $body,
         ];
     }
 
@@ -84,21 +75,23 @@ final class SupabaseSessionHandler implements SessionHandlerInterface
 
     public function read(string $id): string|false
     {
-        $endpoint = 'admin_sessions?select=session_data'
-            . '&session_id=eq.' . rawurlencode($id)
-            . '&limit=1';
-
-        $result = $this->request('GET', $endpoint);
+        $result = $this->request(
+            'GET',
+            'admin_sessions?session_id=eq.' . rawurlencode($id)
+            . '&select=session_data'
+        );
 
         if ($result['status'] !== 200) {
             return false;
         }
 
-        $row = $result['data'][0] ?? null;
+        $rows = json_decode($result['body'] ?? '', true);
 
-        return is_array($row)
-            ? (string) $row['session_data']
-            : '';
+        if (!is_array($rows) || empty($rows)) {
+            return '';
+        }
+
+        return $rows[0]['session_data'] ?? '';
     }
 
     public function write(string $id, string $data): bool
@@ -109,13 +102,12 @@ final class SupabaseSessionHandler implements SessionHandlerInterface
             [
                 'session_id' => $id,
                 'session_data' => $data,
-                'last_activity' => time()
+                'last_activity' => time(),
             ],
-            ['Prefer: resolution=merge-duplicates,return=minimal']
+            'resolution=merge-duplicates,return=minimal'
         );
 
-        return $result['status'] >= 200
-            && $result['status'] < 300;
+        return $result['status'] >= 200 && $result['status'] < 300;
     }
 
     public function destroy(string $id): bool
@@ -125,52 +117,70 @@ final class SupabaseSessionHandler implements SessionHandlerInterface
             'admin_sessions?session_id=eq.' . rawurlencode($id)
         );
 
-        return $result['status'] >= 200
-            && $result['status'] < 300;
+        return $result['status'] >= 200 && $result['status'] < 300;
     }
 
     public function gc(int $max_lifetime): int|false
     {
-        $cutoff = time() - $max_lifetime;
+        $expired = time() - $max_lifetime;
 
         $result = $this->request(
             'DELETE',
-            'admin_sessions?last_activity=lt.' . $cutoff
+            'admin_sessions?last_activity=lt.' . $expired
         );
 
-        return ($result['status'] >= 200 && $result['status'] < 300)
-            ? 1
-            : false;
+        if ($result['status'] < 200 || $result['status'] >= 300) {
+            return false;
+        }
+
+        return 0;
+    }
+
+    public function validateId(string $id): bool
+    {
+        $result = $this->request(
+            'GET',
+            'admin_sessions?session_id=eq.' . rawurlencode($id)
+            . '&select=session_id'
+        );
+
+        if ($result['status'] !== 200) {
+            return false;
+        }
+
+        $rows = json_decode($result['body'] ?? '', true);
+
+        return is_array($rows) && !empty($rows);
+    }
+
+    public function updateTimestamp(string $id, string $data): bool
+    {
+        $result = $this->request(
+            'PATCH',
+            'admin_sessions?session_id=eq.' . rawurlencode($id),
+            ['last_activity' => time()]
+        );
+
+        return $result['status'] >= 200 && $result['status'] < 300;
     }
 }
 
-// Pastikan konfigurasi tersedia.
-$url = getenv('SUPABASE_URL') ?: '';
-$key = getenv('SUPABASE_SERVICE_ROLE_KEY') ?: '';
+$url = getenv('SUPABASE_URL');
+$key = getenv('SUPABASE_SERVICE_ROLE_KEY');
 
-if ($url === '' || $key === '') {
-    error_log('Supabase session configuration is missing.');
-    http_response_code(500);
-    exit('Konfigurasi session server belum lengkap.');
+if (!$url || !$key) {
+    throw new RuntimeException('Konfigurasi Supabase belum lengkap.');
 }
 
-// HTTPS wajib untuk cookie aman.
-$isHttps = (
-    !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'
-) || (
-    ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https'
-);
+$handler = new SupabaseSessionHandler($url, $key);
 
-if (!$isHttps) {
-    http_response_code(403);
-    exit('Koneksi HTTPS diperlukan.');
-}
-
-// Konfigurasi session.
-ini_set('session.use_strict_mode', '0');
+ini_set('session.use_strict_mode', '1');
 ini_set('session.use_only_cookies', '1');
 ini_set('session.use_trans_sid', '0');
-ini_set('session.gc_maxlifetime', '7200');
+
+$isHttps =
+    (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ||
+    (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
 
 session_name('tatamu_admin_session');
 
@@ -178,19 +188,13 @@ session_set_cookie_params([
     'lifetime' => 0,
     'path' => '/',
     'domain' => '',
-    'secure' => true,
+    'secure' => $isHttps,
     'httponly' => true,
-    'samesite' => 'Lax'
+    'samesite' => 'Lax',
 ]);
 
-$handler = new SupabaseSessionHandler($url, $key);
+session_set_save_handler($handler, true);
 
-if (!session_set_save_handler($handler, true)) {
-    http_response_code(500);
-    exit('Gagal mengaktifkan penyimpanan session.');
-}
-
-if (!session_start()) {
-    http_response_code(500);
-    exit('Gagal memulai session.');
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_start();
 }
