@@ -1,4 +1,3 @@
-
 <?php
 declare(strict_types=1);
 
@@ -11,7 +10,6 @@ function response(int $status, array $data): never {
     exit;
 }
 
-// Periksa konfigurasi sebelum memulai session.
 $supabaseUrl = rtrim(getenv('SUPABASE_URL') ?: '', '/');
 $serviceKey = getenv('SUPABASE_SERVICE_ROLE_KEY') ?: '';
 $setupSecret = getenv('ADMIN_SETUP_SECRET') ?: '';
@@ -22,9 +20,6 @@ if (!$supabaseUrl || !$serviceKey) {
         'message' => 'Konfigurasi database belum lengkap.'
     ]);
 }
-
-// Mulai session setelah konfigurasi tersedia.
-require_once __DIR__ . '/session.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     response(405, [
@@ -76,6 +71,7 @@ function supabaseRequest(
     }
 
     $context = stream_context_create($options);
+
     $result = @file_get_contents(
         $supabaseUrl . '/rest/v1/' . $endpoint,
         false,
@@ -105,96 +101,13 @@ function supabaseRequest(
     ];
 }
 
-// LOGIN
-if ($action === 'login') {
-    $username = trim((string)($input['username'] ?? ''));
-    $password = (string)($input['password'] ?? '');
+/*
+|--------------------------------------------------------------------------
+| SETUP ADMIN PERTAMA
+|--------------------------------------------------------------------------
+| Proses ini tidak membutuhkan session.
+*/
 
-    if ($username === '' || $password === '') {
-        response(400, [
-            'success' => false,
-            'message' => 'Username dan password wajib diisi.'
-        ]);
-    }
-
-    $endpoint = 'admin_accounts?select=id,username,password_hash&username=eq.'
-        . rawurlencode($username) . '&limit=1';
-
-    $result = supabaseRequest('GET', $endpoint);
-
-    if (!$result['ok'] || !is_array($result['data'])) {
-        response(500, [
-            'success' => false,
-            'message' => 'Tidak dapat memeriksa akun admin.'
-        ]);
-    }
-
-    $account = $result['data'][0] ?? null;
-
-    if (
-        !$account ||
-        !password_verify($password, $account['password_hash'])
-    ) {
-        response(401, [
-            'success' => false,
-            'message' => 'Username atau password salah.'
-        ]);
-    }
-
-    session_regenerate_id(true);
-
-    $_SESSION['admin_id'] = $account['id'];
-    $_SESSION['admin_username'] = $account['username'];
-
-    response(200, [
-        'success' => true,
-        'message' => 'Login berhasil.',
-        'username' => $account['username']
-    ]);
-}
-
-// CEK SESSION
-if ($action === 'check') {
-    if (empty($_SESSION['admin_id'])) {
-        response(401, [
-            'success' => false,
-            'authenticated' => false
-        ]);
-    }
-
-    response(200, [
-        'success' => true,
-        'authenticated' => true,
-        'username' => $_SESSION['admin_username'] ?? ''
-    ]);
-}
-
-// LOGOUT
-if ($action === 'logout') {
-    $_SESSION = [];
-
-    if (ini_get('session.use_cookies')) {
-        $params = session_get_cookie_params();
-
-        setcookie(session_name(), '', [
-            'expires' => time() - 42000,
-            'path' => $params['path'],
-            'domain' => $params['domain'],
-            'secure' => $params['secure'],
-            'httponly' => true,
-            'samesite' => 'Lax'
-        ]);
-    }
-
-    session_destroy();
-
-    response(200, [
-        'success' => true,
-        'message' => 'Logout berhasil.'
-    ]);
-}
-
-// SETUP ADMIN PERTAMA
 if ($action === 'setup') {
     if (!$setupSecret) {
         response(403, [
@@ -218,7 +131,7 @@ if ($action === 'setup') {
     if (!preg_match('/^[a-zA-Z0-9_-]{3,30}$/', $username)) {
         response(400, [
             'success' => false,
-            'message' => 'Username harus 3–30 karakter dan hanya boleh berisi huruf, angka, _ atau -.'
+            'message' => 'Format username tidak valid.'
         ]);
     }
 
@@ -248,11 +161,9 @@ if ($action === 'setup') {
         ]);
     }
 
-    $passwordHash = password_hash($password, PASSWORD_DEFAULT);
-
     $created = supabaseRequest('POST', 'admin_accounts', [
         'username' => $username,
-        'password_hash' => $passwordHash
+        'password_hash' => password_hash($password, PASSWORD_DEFAULT)
     ]);
 
     if (!$created['ok']) {
@@ -264,7 +175,85 @@ if ($action === 'setup') {
 
     response(200, [
         'success' => true,
-        'message' => 'Akun admin pertama berhasil dibuat.'
+        'message' => 'Akun admin berhasil dibuat.'
+    ]);
+}
+
+/*
+|--------------------------------------------------------------------------
+| SESSION ADMIN
+|--------------------------------------------------------------------------
+*/
+
+require_once __DIR__ . '/session.php';
+
+if ($action === 'login') {
+    $username = trim((string)($input['username'] ?? ''));
+    $password = (string)($input['password'] ?? '');
+
+    if ($username === '' || $password === '') {
+        response(400, [
+            'success' => false,
+            'message' => 'Username dan password wajib diisi.'
+        ]);
+    }
+
+    $result = supabaseRequest(
+        'GET',
+        'admin_accounts?select=id,username,password_hash&username=eq.'
+        . rawurlencode($username) . '&limit=1'
+    );
+
+    if (!$result['ok'] || !is_array($result['data'])) {
+        response(500, [
+            'success' => false,
+            'message' => 'Tidak dapat memeriksa akun admin.'
+        ]);
+    }
+
+    $account = $result['data'][0] ?? null;
+
+    if (!$account || !password_verify($password, $account['password_hash'])) {
+        response(401, [
+            'success' => false,
+            'message' => 'Username atau password salah.'
+        ]);
+    }
+
+    session_regenerate_id(true);
+
+    $_SESSION['admin_id'] = $account['id'];
+    $_SESSION['admin_username'] = $account['username'];
+
+    response(200, [
+        'success' => true,
+        'message' => 'Login berhasil.',
+        'username' => $account['username']
+    ]);
+}
+
+if ($action === 'check') {
+    if (empty($_SESSION['admin_id'])) {
+        response(401, [
+            'success' => false,
+            'authenticated' => false
+        ]);
+    }
+
+    response(200, [
+        'success' => true,
+        'authenticated' => true,
+        'username' => $_SESSION['admin_username'] ?? ''
+    ]);
+}
+
+if ($action === 'logout') {
+    $_SESSION = [];
+    session_destroy();
+
+    response(200, [
+        'success' => true,
+        'message' => 'Logout berhasil.'
     ]);
 }
 
