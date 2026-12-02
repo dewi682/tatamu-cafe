@@ -1,9 +1,10 @@
-<?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
 
-if (!empty($_SESSION['admin_logged_in'])) {
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/../api/session.php';
+
+if (!empty($_SESSION['admin_id'])) {
     header('Location: dashboard.php');
     exit;
 }
@@ -15,11 +16,7 @@ if (!empty($_SESSION['admin_logged_in'])) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login Admin - Tatamu Cafe & Gelato</title>
     <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
 
         body {
             min-height: 100vh;
@@ -40,16 +37,8 @@ if (!empty($_SESSION['admin_logged_in'])) {
             border-radius: 14px;
         }
 
-        h1 {
-            color: #222;
-            font-size: 28px;
-            margin-bottom: 8px;
-        }
-
-        .subtitle {
-            color: #888;
-            margin-bottom: 35px;
-        }
+        h1 { color: #222; font-size: 28px; margin-bottom: 8px; }
+        .subtitle { color: #888; margin-bottom: 35px; }
 
         label {
             display: block;
@@ -67,10 +56,7 @@ if (!empty($_SESSION['admin_logged_in'])) {
             font-size: 15px;
         }
 
-        input:focus {
-            outline: none;
-            border-color: #333;
-        }
+        input:focus { outline: none; border-color: #333; }
 
         button {
             width: 100%;
@@ -84,10 +70,7 @@ if (!empty($_SESSION['admin_logged_in'])) {
             cursor: pointer;
         }
 
-        button:disabled {
-            opacity: .6;
-            cursor: not-allowed;
-        }
+        button:disabled { opacity: .6; cursor: not-allowed; }
 
         #message {
             margin-top: 16px;
@@ -97,9 +80,7 @@ if (!empty($_SESSION['admin_logged_in'])) {
         }
 
         @media (max-width: 480px) {
-            .login-box {
-                padding: 30px 24px;
-            }
+            .login-box { padding: 30px 24px; }
         }
     </style>
 </head>
@@ -111,22 +92,14 @@ if (!empty($_SESSION['admin_logged_in'])) {
 
     <form id="loginForm">
         <label for="username">Username</label>
-        <input
-            type="text"
-            id="username"
+        <input type="text" id="username"
             placeholder="Masukkan username"
-            autocomplete="username"
-            required
-        >
+            autocomplete="username" required>
 
         <label for="password">Password</label>
-        <input
-            type="password"
-            id="password"
+        <input type="password" id="password"
             placeholder="Masukkan password"
-            autocomplete="current-password"
-            required
-        >
+            autocomplete="current-password" required>
 
         <button type="submit" id="loginButton">Masuk</button>
         <p id="message"></p>
@@ -148,6 +121,7 @@ form.addEventListener('submit', async function(event) {
     try {
         const response = await fetch('/api/admin-auth.php', {
             method: 'POST',
+            credentials: 'same-origin',
             headers: {
                 'Content-Type': 'application/json'
             },
@@ -158,7 +132,17 @@ form.addEventListener('submit', async function(event) {
             })
         });
 
-        const result = await response.json();
+        const text = await response.text();
+        let result;
+
+        try {
+            result = JSON.parse(text);
+        } catch {
+            throw new Error(
+                'Server mengirim respons tidak valid (HTTP ' +
+                response.status + '). Periksa Runtime Logs Vercel.'
+            );
+        }
 
         if (!response.ok || !result.success) {
             throw new Error(result.message || 'Login gagal.');
