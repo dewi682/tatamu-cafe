@@ -13,6 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="style.css">
+  <!-- Foto asli Tatamu: simpan tatamu 1.jpg sampai tatamu 6.jpg di folder yang sama dengan index.php. -->
 
   <style>
     /* LOGO HEADER */
@@ -190,7 +191,7 @@
       <div class="hero-visual">
 
         <img
-          src="https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=1100&q=85"
+          src="tatamu 1.jpg"
           alt="Aneka es krim dan gelato"
         >
 
@@ -228,13 +229,13 @@
         <div class="about-images">
           <img
             class="about-main"
-            src="https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=900&q=85"
+            src="tatamu 2.jpg"
             alt="Suasana cafe yang nyaman"
           >
 
           <img
             class="about-small"
-            src="https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=600&q=85"
+            src="tatamu 3.jpg"
             alt="Secangkir kopi"
           >
 
@@ -297,7 +298,7 @@
 
         <article class="menu-card">
           <div class="menu-card-image">
-            <img src="https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=700&q=80" alt="Gelato">
+            <img src="tatamu 4.jpg" alt="Gelato">
           </div>
           <div class="menu-card-info">
             <div>
@@ -310,7 +311,7 @@
 
         <article class="menu-card">
           <div class="menu-card-image">
-            <img src="https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=700&q=80" alt="Coffee">
+            <img src="tatamu 5.jpg" alt="Coffee">
           </div>
           <div class="menu-card-info">
             <div>
@@ -323,7 +324,7 @@
 
         <article class="menu-card">
           <div class="menu-card-image">
-            <img src="https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=700&q=80" alt="Minuman segar">
+            <img src="tatamu 6.jpg" alt="Minuman segar">
           </div>
           <div class="menu-card-info">
             <div>
@@ -336,7 +337,7 @@
 
         <article class="menu-card">
           <div class="menu-card-image">
-            <img src="https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=700&q=80" alt="Makanan">
+            <img src="tatamu 1.jpg" alt="Makanan">
           </div>
           <div class="menu-card-info">
             <div>
@@ -386,27 +387,27 @@
 
         <img
           class="gallery-tall"
-          src="https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=900&q=85"
+          src="tatamu 2.jpg"
           alt="Interior cafe"
         >
 
         <img
-          src="https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=700&q=85"
+          src="tatamu 3.jpg"
           alt="Coffee"
         >
 
         <img
-          src="https://images.unsplash.com/photo-1560008581-09826d1de69e?auto=format&fit=crop&w=700&q=85"
+          src="tatamu 4.jpg"
           alt="Dessert"
         >
 
         <img
-          src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=700&q=85"
+          src="tatamu 5.jpg"
           alt="Coffee on table"
         >
 
         <img
-          src="https://images.unsplash.com/photo-1560008581-09826d1de69e?auto=format&fit=crop&w=700&q=85"
+          src="tatamu 6.jpg"
           alt="Sweet treat"
         >
 
