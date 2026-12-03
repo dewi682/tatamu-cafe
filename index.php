@@ -13,7 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="style.css">
-  <!-- Foto asli Tatamu: simpan tatamu 1.jpg sampai tatamu 6.jpg di folder yang sama dengan index.php. -->
+  <!-- Foto asli Tatamu: simpan tatamu 1.jpeg sampai tatamu 5.jpeg di folder yang sama dengan index.php. -->
 
   <style>
     /* LOGO HEADER */
@@ -191,7 +191,7 @@
       <div class="hero-visual">
 
         <img
-          src="tatamu 1.jpg"
+          src="tatamu 1.jpeg"
           alt="Aneka es krim dan gelato"
         >
 
@@ -229,13 +229,13 @@
         <div class="about-images">
           <img
             class="about-main"
-            src="tatamu 2.jpg"
+            src="tatamu 2.jpeg"
             alt="Suasana cafe yang nyaman"
           >
 
           <img
             class="about-small"
-            src="tatamu 3.jpg"
+            src="tatamu 3.jpeg"
             alt="Secangkir kopi"
           >
 
@@ -298,7 +298,7 @@
 
         <article class="menu-card">
           <div class="menu-card-image">
-            <img src="tatamu 4.jpg" alt="Gelato">
+            <img src="tatamu 4.jpeg" alt="Gelato">
           </div>
           <div class="menu-card-info">
             <div>
@@ -311,7 +311,7 @@
 
         <article class="menu-card">
           <div class="menu-card-image">
-            <img src="tatamu 5.jpg" alt="Coffee">
+            <img src="tatamu 5.jpeg" alt="Coffee">
           </div>
           <div class="menu-card-info">
             <div>
@@ -324,7 +324,7 @@
 
         <article class="menu-card">
           <div class="menu-card-image">
-            <img src="tatamu 6.jpg" alt="Minuman segar">
+            <img src="tatamu 5.jpeg" alt="Minuman segar">
           </div>
           <div class="menu-card-info">
             <div>
@@ -337,7 +337,7 @@
 
         <article class="menu-card">
           <div class="menu-card-image">
-            <img src="tatamu 1.jpg" alt="Makanan">
+            <img src="tatamu 1.jpeg" alt="Makanan">
           </div>
           <div class="menu-card-info">
             <div>
@@ -387,27 +387,27 @@
 
         <img
           class="gallery-tall"
-          src="tatamu 2.jpg"
+          src="tatamu 2.jpeg"
           alt="Interior cafe"
         >
 
         <img
-          src="tatamu 3.jpg"
+          src="tatamu 3.jpeg"
           alt="Coffee"
         >
 
         <img
-          src="tatamu 4.jpg"
+          src="tatamu 4.jpeg"
           alt="Dessert"
         >
 
         <img
-          src="tatamu 5.jpg"
+          src="tatamu 5.jpeg"
           alt="Coffee on table"
         >
 
         <img
-          src="tatamu 6.jpg"
+          src="tatamu 5.jpeg"
           alt="Sweet treat"
         >
 
